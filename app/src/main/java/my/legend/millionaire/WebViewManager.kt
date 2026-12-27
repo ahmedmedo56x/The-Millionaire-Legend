@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
@@ -69,7 +70,7 @@ class WebViewManager(
     @SuppressLint("SetJavaScriptEnabled")
     private fun createWebView(): WebView {
         val view = WebView(activity)
-        view.setBackgroundColor(AppConfig.BACKGROUND_COLOR)
+        view.setBackgroundColor(AppConfig.backgroundColor(AppConfig.isDarkTheme(activity)))
         view.overScrollMode = WebView.OVER_SCROLL_NEVER
         view.isVerticalScrollBarEnabled = false
 
@@ -185,13 +186,41 @@ class WebViewManager(
         }
 
         @JavascriptInterface
-        fun getVersionName(): String = AppConfig.VERSION_NAME
+        fun getVersionName(): String = BuildConfig.VERSION_NAME
 
         @JavascriptInterface
-        fun getVersionCode(): Int = AppConfig.VERSION_CODE
+        fun getVersionCode(): Int = BuildConfig.VERSION_CODE
 
         @JavascriptInterface
         fun getPlatform(): String = "android"
+
+        /** Returns the persisted native theme so the WebView can match it on first paint. */
+        @JavascriptInterface
+        fun isDarkTheme(): Boolean = AppConfig.isDarkTheme(activity)
+
+        /** Keeps the native splash/window background in sync with the in-app theme. */
+        @JavascriptInterface
+        fun setTheme(dark: Boolean) {
+            AppConfig.setDarkTheme(activity, dark)
+            val bg = AppConfig.backgroundColor(dark)
+            activity.runOnUiThread {
+                container.setBackgroundColor(bg)
+                webView.setBackgroundColor(bg)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                    @Suppress("DEPRECATION")
+                    activity.window.statusBarColor = bg
+                    @Suppress("DEPRECATION")
+                    activity.window.navigationBarColor = bg
+                } else {
+                    val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    activity.window.insetsController?.setSystemBarsAppearance(
+                        if (dark) lightBars else 0,
+                        lightBars
+                    )
+                }
+            }
+        }
 
         @JavascriptInterface
         fun openExternal(url: String?) {

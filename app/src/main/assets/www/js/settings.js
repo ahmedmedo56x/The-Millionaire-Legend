@@ -102,6 +102,11 @@
     root.dir = settings.language === 'en' ? 'ltr' : 'rtl';
     if (settings.reduceMotion) root.dataset.reduceMotion = '1';
     else delete root.dataset.reduceMotion;
+    const dark = !!settings.darkMode;
+    if (ML.theme && typeof ML.theme.apply === 'function') ML.theme.apply(dark, false);
+    else root.dataset.theme = dark ? 'dark' : 'light';
+    const darkToggle = $('#darkModeToggle');
+    if (darkToggle) darkToggle.checked = dark;
   }
 
   function toggleSound(force) {
@@ -298,6 +303,8 @@
     if (musicValue) musicValue.textContent = String(settings.getMusicVolume());
     const motion = $('#reduceMotionToggle');
     if (motion) motion.checked = !!settings.reduceMotion;
+    const darkToggle = $('#darkModeToggle');
+    if (darkToggle) darkToggle.checked = !!settings.darkMode;
   }
 
   function syncIngameTimerChips() {
@@ -422,6 +429,17 @@
       motion.addEventListener('change', () => {
         settings.setReduceMotion(motion.checked);
         applyDisplayPreferences();
+      });
+    }
+
+    const darkToggle = $('#darkModeToggle');
+    if (darkToggle) {
+      darkToggle.addEventListener('change', () => {
+        const dark = !!darkToggle.checked;
+        settings.setDarkMode(dark);
+        if (ML.theme && typeof ML.theme.set === 'function') ML.theme.set(dark);
+        else applyDisplayPreferences();
+        if (ML.nav && ML.nav.toast) ML.nav.toast(dark ? 'تم تفعيل الوضع الداكن' : 'تم تفعيل الوضع الفاتح');
       });
     }
 

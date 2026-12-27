@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window_bg">#10152F</color>
-    <color name="status_bar">#10152F</color>
-    <color name="navigation_bar">#10152F</color>
-    <color name="ic_launcher_background">#10152F</color>
+    <color name="window_bg">#F4F2EC</color>
+    <color name="status_bar">#F4F2EC</color>
+    <color name="navigation_bar">#F4F2EC</color>
+    <color name="ic_launcher_background">#F4F2EC</color>
 </resources>

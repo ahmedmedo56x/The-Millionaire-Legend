@@ -206,7 +206,7 @@ function applyPrefs() {
   h.dir = lang === 'ar' ? 'rtl' : 'ltr';
   h.dataset.theme = prefs.theme;
   const meta = $('meta[name=theme-color]');
-  if (meta) meta.content = prefs.theme === 'dark' ? '#0c1322' : '#f3f5f9';
+  if (meta) meta.content = prefs.theme === 'dark' ? '#0B0C10' : '#F4F2EC';
   document.body.classList.toggle('compact', !!prefs.compact);
   document.body.classList.toggle('calm', !!prefs.calm);
 }
@@ -994,7 +994,7 @@ function renderUPrev() {
   const f = readUForm();
   if (!f) return;
   const notes = C.parseNotes(f.notes);
-  el.innerHTML = `<div class="gamedlg">${ic('circle-arrow-up', 'big')}<h4>${esc(t('u.dlgT'))}</h4><p style="margin:0 0 6px;color:#ffe9a8" dir="ltr">${esc(f.name || '—')}</p><p dir="auto">${esc(f.desc || '—')}</p>${notes.length ? `<ul dir="auto">${notes.slice(0, 6).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<div class="row"><span class="gbtn gold">${esc(t('u.now'))}</span>${f.mandatory ? '' : `<span class="gbtn">${esc(t('u.later'))}</span>`}</div></div>`;
+  el.innerHTML = `<div class="gamedlg">${ic('circle-arrow-up', 'big')}<h4>${esc(t('u.dlgT'))}</h4><p style="margin:0 0 6px;color:var(--ink)" dir="ltr">${esc(f.name || '—')}</p><p dir="auto">${esc(f.desc || '—')}</p>${notes.length ? `<ul dir="auto">${notes.slice(0, 6).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<div class="row"><span class="gbtn gold">${esc(t('u.now'))}</span>${f.mandatory ? '' : `<span class="gbtn">${esc(t('u.later'))}</span>`}</div></div>`;
 }
 function renderSim() {
   const o = $('#simOut'), input = $('#simIn');

@@ -27,10 +27,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         container = FrameLayout(this)
-        container.setBackgroundColor(AppConfig.BACKGROUND_COLOR)
+        container.setBackgroundColor(AppConfig.backgroundColor(AppConfig.isDarkTheme(this)))
         setContentView(container)
 
-        applyEdgeToEdgeInsets()
+        applyEdgeToEdgeInsets(AppConfig.isDarkTheme(this))
 
         web = WebViewManager(this, container) { finish() }
 
@@ -46,7 +46,7 @@ class MainActivity : Activity() {
      * relying on CSS safe-area support inside WebView, pad the container by the
      * real system-bar/cutout/IME insets so nothing is ever hidden.
      */
-    private fun applyEdgeToEdgeInsets() {
+    private fun applyEdgeToEdgeInsets(dark: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
 
         window.setDecorFitsSystemWindows(false)
@@ -57,10 +57,11 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
         }
+        val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(
-            0,
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            if (dark) lightBars else 0,
+            lightBars
         )
 
         container.setOnApplyWindowInsetsListener { view, insets ->

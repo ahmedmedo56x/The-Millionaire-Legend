@@ -114,6 +114,12 @@
     setReduceMotion(on) {
       writeRaw('ml_reduce_motion', on ? '1' : '0');
     },
+    get darkMode() {
+      return readRaw('ml_dark_mode') === '1';
+    },
+    setDarkMode(on) {
+      writeRaw('ml_dark_mode', on ? '1' : '0');
+    },
     get musicOn() {
       return readRaw('ml_music') !== 'off';
     },

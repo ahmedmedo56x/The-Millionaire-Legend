@@ -6,7 +6,7 @@
 
 @keyframes questionShine{to{transform:translateX(120%)}}
 
-@keyframes correctPulse{0%{transform:scale(1)}35%{transform:scale(1.035);box-shadow:0 0 35px #39c98a99}100%{transform:scale(1)}}
+@keyframes correctPulse{0%{transform:scale(1)}35%{transform:scale(1.035);box-shadow:0 0 35px #1A8F5F99}100%{transform:scale(1)}}
 
 @keyframes wrongShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 
@@ -14,14 +14,14 @@
 
 @keyframes resultPop{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:none}}
 
-@keyframes retroQuestionIn{0%{opacity:.2;transform:scale(.97);box-shadow:0 0 25px #1717ff}100%{opacity:1;transform:scale(1);box-shadow:none}}
+@keyframes retroQuestionIn{0%{opacity:.2;transform:scale(.97);box-shadow:0 0 25px #C8F560}100%{opacity:1;transform:scale(1);box-shadow:none}}
 
 @keyframes retroCorrect{0%{filter:brightness(1)}35%{filter:brightness(2.5);transform:scale(1.025)}100%{filter:brightness(1);transform:scale(1)}}
 
-@keyframes questionColorIn{0%{opacity:.35;transform:translateY(10px) scale(.97);box-shadow:0 0 28px #72e8ff88}100%{opacity:1;transform:none}}
+@keyframes questionColorIn{0%{opacity:.35;transform:translateY(10px) scale(.97);box-shadow:0 0 28px #C8F56088}100%{opacity:1;transform:none}}
 
-@keyframes roomPulse{70%{box-shadow:0 0 0 9px #ffd16600}100%{box-shadow:0 0 0 0 #ffd16600}}
+@keyframes roomPulse{70%{box-shadow:0 0 0 9px #c8f56000}100%{box-shadow:0 0 0 0 #c8f56000}}
 
-@keyframes botPulse{0%{box-shadow:0 0 0 0 #e8c36d66}70%{box-shadow:0 0 0 8px #e8c36d00}100%{box-shadow:0 0 0 0 #e8c36d00}}
+@keyframes botPulse{0%{box-shadow:0 0 0 0 #c8f56066}70%{box-shadow:0 0 0 8px #c8f56000}100%{box-shadow:0 0 0 0 #c8f56000}}
 
-@keyframes botPulse{0%{box-shadow:0 0 0 0 #e8c36d66}70%{box-shadow:0 0 0 8px #e8c36d00}100%{box-shadow:0 0 0 0 #e8c36d00}}
+@keyframes botPulse{0%{box-shadow:0 0 0 0 #c8f56066}70%{box-shadow:0 0 0 8px #c8f56000}100%{box-shadow:0 0 0 0 #c8f56000}}

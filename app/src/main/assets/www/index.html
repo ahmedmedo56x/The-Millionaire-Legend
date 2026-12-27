@@ -8,12 +8,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.googleapis.com https://*.google.com https://*.firebaseio.com https://securetoken.googleapis.com https://identitytoolkit.googleapis.com https://firestore.googleapis.com https://*.workers.dev wss://*.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>أسطورة المليون</title>
 <link rel="preload" href="fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/theme.js"></script>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/animations.css">
 <link rel="stylesheet" href="css/cloud.css">
 <link rel="stylesheet" href="css/newera.css">
 <link rel="stylesheet" href="css/upgrade.css">
 <link rel="stylesheet" href="css/fx.css">
+<link rel="stylesheet" href="css/dark.css">
 </head>
 <body>
 <svg class="svg-sprite" width="0" height="0" aria-hidden="true" focusable="false">
@@ -179,6 +181,11 @@
       <span class="lbl">أثناء اللعب</span>
       <label class="switch-row"><span>تأكيد الإجابة<small>اضغط الإجابة لتحديدها ثم اضغط عليها مرة أخرى لتثبيتها</small></span><input type="checkbox" id="confirmAnswerToggle"></label>
     </div>
+
+      <div class="panel2">
+        <span class="lbl">المظهر</span>
+        <label class="switch-row"><span>الوضع الداكن<small>أسود وأبيض — يُطبَّق تلقائيًا ويُحفظ للمرة القادمة</small></span><input type="checkbox" id="darkModeToggle"></label>
+      </div>
 
       <button type="button" class="btn gold push" id="settingsDoneBtn">تم</button>
     </div>
@@ -665,7 +672,7 @@
     <p class="bt-tip" id="btTip"></p>
     <p class="bt-status" id="bootStatus"></p>
   </div>
-  <span class="ver bt-ver">الإصدار 0.9.9</span>
+  <span class="ver bt-ver">الإصدار 1.0.0</span>
 </div>
 
 <!-- Notification banner (0.7.0) -->
