@@ -3,33 +3,36 @@
    Audio Manager: SFX + music channels with per-channel volume, debounce for
    rapid taps, one common unlock-on-gesture entry point, and graceful
    degradation (missing file or WebView policy must never break the game).
-   All assets are original, locally bundled WAVs (16-bit PCM).
+   All assets are original, locally bundled audio files (WAV/MP3).
    ========================================================================== */
 (() => {
   'use strict';
   const ML = (window.ML = window.ML || {});
 
+  // ملاحظة: الأسماء تعكس ملفات Sound system.zip الجديدة.
+  // الخريطة التقريبية (تصحيحها إن أمكن): correct->correct-answer, wrong->wrong-answer,
+  // friend->phone-a-friend; باقي keys تشير إلى بقية الملفات المتاحة.
   const FILES = {
     // interface
-    select: 'sounds/sfx/select.wav',
-    back: 'sounds/sfx/back.wav',
-    error: 'sounds/sfx/error.wav',
+    select: 'sounds/sfx/let-s-play.mp3',
+    back: 'sounds/sfx/commerical-break.mp3',
+    error: 'sounds/sfx/fastest-finger.mp3',
     // match flow
-    start: 'sounds/sfx/start.wav',
-    question: 'sounds/sfx/question.wav',
-    next: 'sounds/sfx/next.wav',
-    countdown: 'sounds/sfx/countdown.wav',
-    tick: 'sounds/sfx/tick.wav',
-    milestone: 'sounds/sfx/milestone.wav',
-    win: 'sounds/sfx/win.wav',
-    finish: 'sounds/sfx/finish.wav',
+    start: 'sounds/sfx/final-answer.mp3',
+    question: 'sounds/sfx/100-1000-music.mp3',
+    next: 'sounds/sfx/2000-32000.mp3',
+    countdown: 'sounds/sfx/64000-music.mp3',
+    tick: 'sounds/sfx/250000-music.mp3',
+    milestone: 'sounds/sfx/5000000-music.mp3',
+    win: 'sounds/sfx/1000000-music.mp3',
+    finish: 'sounds/sfx/main-theme.mp3',
     // answers & lifelines
-    correct: 'sounds/sfx/correct.wav',
-    wrong: 'sounds/sfx/wrong.wav',
-    fifty: 'sounds/sfx/fifty.wav',
-    audience: 'sounds/sfx/audience.wav',
-    friend: 'sounds/sfx/friend.wav',
-    switch: 'sounds/sfx/switch.wav',
+    correct: 'sounds/sfx/correct-answer.mp3',
+    wrong: 'sounds/sfx/wrong-answer.mp3',
+    fifty: 'sounds/sfx/phone-a-friend.mp3',
+    audience: 'sounds/sfx/let-s-play.mp3',
+    friend: 'sounds/sfx/phone-a-friend.mp3',
+    switch: 'sounds/sfx/100-1000-music.mp3',
   };
 
   const MUSIC_SRC = 'sounds/music/game_loop.wav';
