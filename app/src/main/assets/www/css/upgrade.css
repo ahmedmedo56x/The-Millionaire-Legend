@@ -1,0 +1,110 @@
+/* نوع المسابقة */
+/* أونلاين / أوف لاين */
+.netpick{display:grid;gap:8px;margin-bottom:12px}
+#lanSettings:not(.creating) .netpick{display:none}
+.netpick .main,.netpick .sub{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.netpick [hidden]{display:none}
+.netpick .main button{display:grid;gap:4px;padding:14px 8px;background:#fff;color:var(--ink);border:2px solid #dcd9d0;border-radius:22px;font:inherit}
+.netpick .main button.on{background:var(--lime);border-color:var(--ink);box-shadow:0 4px 0 var(--ink)}
+.netpick small{font-size:12px}
+/* إنهاء الجولة */
+.modal.quit{border:2px solid var(--ink);border-radius:32px;padding:26px 20px;text-align:center}
+.modal.quit h3{font-size:24px}
+.modal.quit .modal-actions{display:flex;flex-direction:column;gap:12px}
+.modal.quit .modal-actions .btn{width:100%;min-height:56px}
+.modal.quit .btn:first-child{background:var(--lime);color:var(--ink);border:2px solid var(--ink)}
+.modal.quit .btn:last-child{background:transparent;color:#C62F2F;border:2px solid #C62F2F;box-shadow:none}
+#hostConnBadge{align-self:center;padding-inline:22px}
+.roomlink{display:flex;flex-direction:column;align-items:center;gap:8px}
+.roomlink[hidden]{display:none}
+.roomlink bdi{max-width:100%;overflow-wrap:anywhere;font-size:13px;user-select:all}
+/* فراغات الإعدادات */
+#aiSettings .panel2.opts,#lanSettings .scr>.panel2{flex:none;justify-content:flex-start;gap:18px}
+/* النتيجة: بدون تداخل */
+#result .scr,#lanResult .scr{overflow-y:auto}
+#result .res{justify-content:center;gap:16px;min-height:max-content}
+#result .res>*{flex-shrink:0}
+#backLanChoices{display:none}
+/* إعدادات المسابقة: الزرين ظاهرين دائمًا */
+#ingame .btnrow.col{position:sticky;bottom:0;display:flex;flex-direction:column;gap:10px;padding:8px 0;background:var(--cream)}
+/* التابلت: املأ الطول */
+@media (min-width:700px) and (min-height:900px){#modes .modes-grid{flex:1;grid-auto-rows:1fr;max-height:860px}}
+@media (min-width:700px) and (min-height:900px){
+}
+.panel2.roomlink>.btn.sm{align-self:center}
+
+/* نوع المسابقة: 4 صفوف تملأ الشاشة */
+#modes .scr{display:flex;flex-direction:column}
+#modes .scr .modes-grid{flex:1;display:flex;flex-direction:column;gap:14px;max-height:none;min-height:0}
+#modes .scr .modes-grid .modebig{flex:1 0 auto;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:104px;padding:14px 18px}
+#modes .scr .modebig .pic{flex:none;margin:0;width:clamp(64px,10vh,96px);height:clamp(64px,10vh,96px)}
+#modes .scr .modebig .copy{flex:1;text-align:start}
+#modes .scr .modebig .copy b,#modes .scr .modebig .copy strong{font-size:clamp(19px,2.8vh,28px)}
+#modes .scr .modebig .copy small{display:block;font-size:clamp(13px,1.8vh,17px);line-height:1.6}
+#modes .scr .modebig .chips{display:none}
+/* الموسوعة: ملء الشاشة */
+#encyclopedia .scr{display:flex;flex-direction:column;height:100%;padding-bottom:0;overflow:hidden}
+#encyclopedia .scr>*{flex:none}
+#encyclopedia .scr>.qlist{flex:1;min-height:0;max-height:none;overflow-y:auto;padding-bottom:16px}
+#encyclopedia #bankStatus:empty{display:none}
+/* النتيجة */
+#result .scr .res{flex:1 0 auto;background:var(--ink);border-radius:36px;padding:24px 16px;justify-content:center;gap:18px;margin-bottom:12px}
+#result .res h2{color:#fff;font-size:30px;line-height:1.5}
+#result .res .trophy{background:var(--lime);width:112px;height:112px}
+#result .res .prize-card{width:100%;background:none;border:0;box-shadow:none;color:#fff;padding:0}
+#result .res .prize-card .lab,#result .res .safe-note{color:#ffffffaa}
+#result .res .prize-card .prize{color:var(--lime);font-size:64px;line-height:1.4}
+#result .res .recap{width:100%}
+#result .res .recap>div{background:#ffffff14;border:0;color:#fff}
+#result .res .recap small{color:#ffffffaa}
+/* تصحيحات المراجعة */
+#modes .scr .modes-grid .modebig{border:2px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink)}
+#modes .scr .modes-grid .modebig:nth-child(1){background:var(--lime)}
+#modes .scr .modes-grid .modebig:nth-child(2){background:var(--lav)}
+#modes .scr .modes-grid .modebig:nth-child(3){background:var(--sky)}
+#modes .scr .modes-grid .modebig:nth-child(4){background:var(--peach)}
+#modes .scr .modes-grid .modebig .pic{display:grid!important;place-items:center;background:#fff;border-radius:24px}
+#modes .scr .modes-grid .modebig .pic svg{width:56%;height:56%}
+#modes .scr .modes-grid .modebig .go-ind{display:none}
+#modes .scr .modes-grid .modebig .copy small{color:var(--ink)}
+#lan .scr{overflow-y:auto}
+#lan .scr .lan-stage:not([hidden]){flex:1 0 auto;min-height:max-content}
+#encyclopedia .scr .qlist>*{flex-shrink:0}
+body:has(#result.active) #notifBanner,body:has(#lanResult.active) #notifBanner{display:none}
+#modes .scr .modes-grid .modebig .pic{position:static!important;inset:auto;transform:none}
+#result .res .recap b{color:#fff}
+#lan .scr{gap:8px}
+#lan .panel2{padding-block:10px}
+#lan .btnrow .btn,#lan #hostStartMatch{min-height:48px}
+#lan .roomlink{gap:4px}
+#result .res .trophy{display:grid;place-items:center}
+#modes .scr .modes-grid .modebig{display:flex;direction:rtl}
+
+#gameModes .scr button:not([data-back])>:last-child svg{transform:scaleX(-1)}
+
+/* كأس كامل */
+#result .res .trophy{width:120px;height:120px;overflow:visible}
+#result .res .trophy::after{display:none}
+#result .res .trophy svg{width:80px;height:80px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* اللاعبون: كارت ملوّن لكل لاعب */
+#lan .lan-stage .panel2:has(.pl){background:none;border:0;box-shadow:none;padding:4px 0}
+#lan .pl{display:flex;flex-direction:column;gap:14px;flex:none;margin:10px 0 6px;padding:0}
+#lan .pl li{display:flex;align-items:center;gap:14px;min-height:92px;padding:14px 16px;background:var(--lime);border:2px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink);overflow-wrap:anywhere;font-size:22px;font-weight:900}
+#lan .pl li:nth-child(2){background:var(--lav)}
+#lan .pl li:nth-child(3){background:var(--sky)}
+#lan .pl li:nth-child(4){background:var(--peach)}
+#lan .pl .av{flex:none;width:62px;height:62px;border-radius:22px;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:30px}
+#lan .pl .av::before{display:none}
+#lan .pl .tag{margin-inline-start:auto!important;background:var(--ink);color:#fff;border:0;font-size:13px;padding:5px 12px}
+#lan .pl .tag~.tag{margin-inline-start:0!important}
+#lan .pl:has(li:nth-child(3)){gap:9px}#lan .pl:has(li:nth-child(3)) li{min-height:64px;padding:7px 14px;font-size:19px}#lan .pl:has(li:nth-child(3)) .av{width:46px;height:46px;font-size:22px;border-radius:16px}
+/* الإعدادات الرئيسية */
+#settings .panel2{border-radius:26px;padding:16px;gap:12px}
+#settings .profile-panel{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+#settings .profile-panel>*{grid-column:1/-1;min-width:0}
+#settings .profile-panel>.grp:nth-of-type(2){grid-column:1}
+#settings .profile-panel>.grp:nth-of-type(3){grid-column:2}
+#settings .profile-panel input{width:100%}
+#settings #profileStatus:empty{display:none}
+#settings .scr>.btn{flex:none}
+#tournament [data-back] svg{transform:scaleX(-1)}

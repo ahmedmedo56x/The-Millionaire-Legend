@@ -1,0 +1,720 @@
+rules_version = '2';
+
+/* The Millionaire Legend — Firestore Security Rules
+ *
+ * Model:
+ *  - Public read: app update policy, maintenance policy, bank metadata.
+ *  - Anonymous players: own user profile, own results, own ban, own gifts,
+ *    own reserved player id, active remote notifications.
+ *  - Admin: exactly one account (custom claim admin + verified email + fixed email).
+ *  - Admin collections are never writable from a normal player, even with a forged payload.
+ *  - Audit logs are append-only.
+ *
+ * IMPORTANT: deploy these rules with `firebase deploy --only firestore:rules`.
+ * The admin site does not work against production until the rules are deployed.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ------------------------------------------------------------------ helpers */
+    function signedIn() {
+      return request.auth != null;
+    }
+    function uid() {
+      return request.auth.uid;
+    }
+    function isOwner(userId) {
+      return signedIn() && uid() == userId;
+    }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.admin == true
+        && request.auth.token.email == 'ahmed.medo56x@gmail.com';
+    }
+    /* A ban document is optional. An active ban without an expiry, or with a
+       future expiry, blocks player writes. Expired bans are ignored. This is
+       evaluated only on single-document writes (not on list queries) so the
+       rules stay within the document-access limits. */
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/bans/$(uid()))
+        || get(/databases/$(database)/documents/bans/$(uid())).data.active != true
+        || (get(/databases/$(database)/documents/bans/$(uid())).data.expiresAt != null
+            && get(/databases/$(database)/documents/bans/$(uid())).data.expiresAt <= request.time);
+    }
+    function hasOnly(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+    function hasAll(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+    function str(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+    function intBetween(v, min, max) {
+      return v is int && v >= min && v <= max;
+    }
+    function isBool(v) {
+      return v is bool;
+    }
+    /* The player id is a numeric identifier of 7 to 12 digits. It is created
+       by the game itself, never chosen by the player. */
+    function validPlayerId(v) {
+      return v is string && v.matches('^[0-9]{7,12}$');
+    }
+    /* The sections the admin can freeze. Anything else is rejected, so a
+       forged payload cannot smuggle in a new key. */
+    function SECTION_IDS() {
+      return ['modes', 'gameModes', 'tournament', 'lan', 'encyclopedia', 'settings', 'notifications', 'aiSettings', 'friends'];
+    }
+    function validSectionValue(v, key) {
+      return !(key in v) || v[key] in ['active', 'frozen', 'paused'];
+    }
+    /* NOTE: Firestore rules have no map.values()/list.all(), so every known
+     * section is checked one by one. */
+    function validSectionMap(v) {
+      return v is map
+        && v.size() <= 16
+        && v.keys().hasOnly(SECTION_IDS())
+        && validSectionValue(v, 'modes')
+        && validSectionValue(v, 'gameModes')
+        && validSectionValue(v, 'tournament')
+        && validSectionValue(v, 'lan')
+        && validSectionValue(v, 'encyclopedia')
+        && validSectionValue(v, 'settings')
+        && validSectionValue(v, 'notifications')
+        && validSectionValue(v, 'aiSettings')
+        && validSectionValue(v, 'friends');
+    }
+    /* NOTE ON Firestore rule evaluation:
+     *  - `v == null` raises an EVALUATION ERROR when v IS a timestamp, and
+     *    `v == ''` raises one when v is a non-empty string. The client sees
+     *    such an error as an opaque "permission-denied".
+     *  - Therefore the "is it a timestamp / is it empty" tests are ordered so
+     *    the type check comes FIRST (|| short-circuits on a true left side),
+     *    and the empty-string test is only reached for a string.
+     *  - `matches()` is a FULL match and is anchored at the start.
+     */
+    function tsOrNull(v) {
+      return v is timestamp || v == null;
+    }
+    function urlOrEmpty(v) {
+      return v is string && (v == '' || v.matches('https://[^ ]*'));
+    }
+    function validSemver(v) {
+      return str(v, 5, 20) && v.matches('[0-9]+[.][0-9]+[.][0-9]+.*');
+    }
+    /* A version map must carry BOTH fields. Reading a missing field raises an
+     * evaluation error (which the client sees as an opaque
+     * "permission-denied"), so the presence is checked first. */
+    function validVersion(v) {
+      return v is map
+        && hasAll(v, ['name', 'code'])
+        && hasOnly(v, ['name', 'code'])
+        && validSemver(v.name)
+        && intBetween(v.code, 1, 999999999);
+    }
+    function validMinVersion(v) {
+      return v is map
+        && hasAll(v, ['code'])
+        && hasOnly(v, ['name', 'code'])
+        && intBetween(v.code, 1, 999999999)
+        && (!hasAll(v, ['name']) || validSemver(v.name));
+    }
+    function validStats(v) {
+      return v is map
+        && hasOnly(v, ['games', 'wins', 'correct', 'total', 'bestScore'])
+        && intBetween(v.games, 0, 100000000)
+        && intBetween(v.wins, 0, 100000000)
+        && intBetween(v.correct, 0, 100000000)
+        && intBetween(v.total, 0, 100000000)
+        && intBetween(v.bestScore, 0, 100000000);
+    }
+    function statsMonotonic(next, prev) {
+      return next.games >= prev.games
+        && next.wins >= prev.wins
+        && next.correct >= prev.correct
+        && next.total >= prev.total
+        && next.bestScore >= prev.bestScore;
+    }
+    function validUserProfile(data) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'displayName', 'age', 'appVersion', 'platform', 'playerId', 'createdAt', 'lastSeenAt', 'stats', 'updatedAt'])
+        && str(data.displayName, 0, 40)
+        && intBetween(data.age, 0, 120)
+        && str(data.appVersion, 0, 20)
+        && str(data.platform, 0, 40)
+        && (!('playerId' in data) || validPlayerId(data.playerId))
+        && validStats(data.stats)
+        && data.createdAt is timestamp
+        && data.lastSeenAt is timestamp
+        && data.updatedAt == request.time;
+    }
+    function validResult(data) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'uid', 'displayName', 'mode', 'won', 'score', 'total', 'correct', 'category', 'durationSec', 'appVersion', 'createdAt'])
+        && data.uid == uid()
+        && str(data.displayName, 0, 40)
+        && str(data.mode, 1, 32)
+        && isBool(data.won)
+        && intBetween(data.score, 0, 100000000)
+        && intBetween(data.total, 0, 10000)
+        && intBetween(data.correct, 0, 10000)
+        && data.correct <= data.total
+        && str(data.category, 0, 60)
+        && intBetween(data.durationSec, 0, 86400)
+        && str(data.appVersion, 0, 20)
+        && data.createdAt == request.time;
+    }
+    function validNotification(data, creating) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'title', 'body', 'titleEn', 'bodyEn', 'kind', 'audience', 'targetUid', 'active', 'priority', 'publishedAt', 'expiresAt', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && str(data.title, 3, 90)
+        && str(data.body, 3, 220)
+        && (!('titleEn' in data) || str(data.titleEn, 0, 90))
+        && (!('bodyEn' in data) || str(data.bodyEn, 0, 220))
+        && (!('priority' in data) || intBetween(data.priority, 0, 100))
+        && data.kind in ['info', 'win', 'game', 'milestone', 'record', 'lan', 'alert', 'update']
+        && (data.audience == 'all' ? data.targetUid == '' : (data.audience == 'uid' && str(data.targetUid, 6, 128)))
+        && isBool(data.active)
+        && data.publishedAt is timestamp
+        && tsOrNull(data.expiresAt)
+        && data.updatedAt == request.time
+        && data.updatedBy == uid()
+        && (creating
+            ? (data.createdAt == request.time && data.createdBy == uid())
+            : (data.createdAt == resource.data.createdAt && data.createdBy == resource.data.createdBy));
+    }
+    function validBan(data, userId) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'uid', 'active', 'reason', 'expiresAt', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && data.uid == userId
+        && isBool(data.active)
+        && str(data.reason, 3, 200)
+        && tsOrNull(data.expiresAt)
+        && data.createdAt is timestamp
+        && data.createdBy == uid()
+        && data.updatedAt == request.time
+        && data.updatedBy == uid();
+    }
+    /* ------------------------------------------------------------------
+     * Code documents.
+     *
+     * Schema 1 — legacy single-use code (redeemedBy / redeemedAt).
+     * Schema 2 — multi-use code written by hand by the admin:
+     *   maxUses : hard cap of redemptions for this code.
+     *   uses    : number of redemptions so far (only a player may raise it).
+     *   usedBy  : map uid -> redeemedAt. It proves per-account uniqueness and
+     *              lets the rules refuse a second redemption by the same uid.
+     *
+     * IMPORTANT: a Firestore rule that reads a field which does not exist on
+     * the document raises an EVALUATION ERROR (which the client sees as
+     * "permission-denied"). Every validator below therefore only reads the
+     * fields of its own schema, and the match block dispatches on the schema
+     * FIRST so the other schema's validator is never evaluated.
+     * ------------------------------------------------------------------ */
+    function validCodeCreate(data, codeId) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'code', 'title', 'rewardValue', 'description', 'active', 'expiresAt', 'redeemedBy', 'redeemedAt', 'createdAt', 'createdBy'])
+        && data.keys().hasAll(['redeemedBy', 'redeemedAt'])
+        && data.code == codeId
+        && str(data.code, 6, 32)
+        && data.code.matches('[A-Z0-9]+')
+        && str(data.title, 3, 60)
+        && str(data.rewardValue, 3, 60)
+        && str(data.description, 0, 200)
+        && isBool(data.active)
+        && tsOrNull(data.expiresAt)
+        && data.redeemedBy == null
+        && data.redeemedAt == null
+        && data.createdAt == request.time
+        && data.createdBy == uid();
+    }
+    function validCodeUpdate(data, prev) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'code', 'title', 'rewardValue', 'description', 'active', 'expiresAt', 'redeemedBy', 'redeemedAt', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['redeemedBy', 'redeemedAt'])
+        && prev.keys().hasAll(['redeemedBy', 'redeemedAt'])
+        && data.code == prev.code
+        && data.title == prev.title
+        && data.rewardValue == prev.rewardValue
+        && data.description == prev.description
+        && isBool(data.active)
+        && data.expiresAt == prev.expiresAt
+        && data.redeemedBy == prev.redeemedBy
+        && data.redeemedAt == prev.redeemedAt
+        && data.createdAt == prev.createdAt
+        && data.createdBy == prev.createdBy
+        && data.updatedAt == request.time
+        && data.updatedBy == uid();
+    }
+    function validCodeRedeem(data, prev) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'code', 'title', 'rewardValue', 'description', 'active', 'expiresAt', 'redeemedBy', 'redeemedAt', 'createdAt', 'createdBy'])
+        && data.keys().hasAll(['redeemedBy', 'redeemedAt'])
+        && prev.keys().hasAll(['redeemedBy', 'redeemedAt'])
+        && data.code == prev.code
+        && data.title == prev.title
+        && data.rewardValue == prev.rewardValue
+        && data.description == prev.description
+        && data.active == prev.active
+        && data.expiresAt == prev.expiresAt
+        && data.createdAt == prev.createdAt
+        && data.createdBy == prev.createdBy
+        && data.redeemedBy == uid()
+        && data.redeemedAt == request.time
+        && prev.redeemedBy == null
+        && prev.active == true
+        && (prev.expiresAt == null || prev.expiresAt > request.time);
+    }
+    function validCodeCreateV2(data, codeId) {
+      return data.schema == 2
+        && hasOnly(data, ['schema', 'code', 'title', 'rewardValue', 'description', 'active', 'expiresAt', 'maxUses', 'uses', 'usedBy', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['maxUses', 'uses', 'usedBy'])
+        && data.code == codeId
+        && data.code.matches('^[A-Z0-9]{6}$')
+        && str(data.title, 3, 60)
+        && str(data.rewardValue, 3, 60)
+        && str(data.description, 0, 200)
+        && isBool(data.active)
+        && tsOrNull(data.expiresAt)
+        && intBetween(data.maxUses, 1, 10000)
+        && data.uses == 0
+        && data.usedBy.size() == 0
+        && data.createdAt == request.time
+        && data.createdBy == uid()
+        && data.updatedAt == request.time
+        && data.updatedBy == uid();
+    }
+    /* Admin edit of a schema-2 code: the redemption history (uses/usedBy) is
+     * immutable and maxUses can never drop below the redemptions already
+     * made, so the cap and the counter can never drift apart. */
+    function validCodeAdminUpdateV2(data, prev) {
+      return data.schema == 2
+        && hasOnly(data, ['schema', 'code', 'title', 'rewardValue', 'description', 'active', 'expiresAt', 'maxUses', 'uses', 'usedBy', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['maxUses', 'uses', 'usedBy'])
+        && prev.keys().hasAll(['maxUses', 'uses', 'usedBy'])
+        && data.code == prev.code
+        && data.uses == prev.uses
+        && data.usedBy.diff(prev.usedBy).affectedKeys().size() == 0
+        && data.createdAt == prev.createdAt
+        && data.createdBy == prev.createdBy
+        && str(data.title, 3, 60)
+        && str(data.rewardValue, 3, 60)
+        && str(data.description, 0, 200)
+        && isBool(data.active)
+        && tsOrNull(data.expiresAt)
+        && intBetween(data.maxUses, data.uses, 10000)
+        && data.updatedAt == request.time
+        && data.updatedBy == uid()
+        && data.diff(prev).affectedKeys().hasOnly(['title', 'rewardValue', 'description', 'active', 'expiresAt', 'maxUses', 'updatedAt', 'updatedBy']);
+    }
+    /* Player redemption of a schema-2 code. One atomic write raises the
+     * counter by exactly one, records this uid exactly once, and touches
+     * nothing else — so the cap cannot be exceeded and one account cannot
+     * redeem the same code twice. */
+    function validCodeRedeemV2(data, prev) {
+      return data.schema == 2
+        && hasOnly(data, ['schema', 'code', 'title', 'rewardValue', 'description', 'active', 'expiresAt', 'maxUses', 'uses', 'usedBy', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['maxUses', 'uses', 'usedBy'])
+        && prev.keys().hasAll(['maxUses', 'uses', 'usedBy'])
+        && data.code == prev.code
+        && data.title == prev.title
+        && data.rewardValue == prev.rewardValue
+        && data.description == prev.description
+        && data.active == prev.active
+        && data.expiresAt == prev.expiresAt
+        && data.maxUses == prev.maxUses
+        && data.createdAt == prev.createdAt
+        && data.createdBy == prev.createdBy
+        && data.uses == prev.uses + 1
+        && data.uses <= data.maxUses
+        && prev.uses < prev.maxUses
+        && data.usedBy.size() == prev.usedBy.size() + 1
+        && !(uid() in prev.usedBy)
+        && uid() in data.usedBy
+        && data.usedBy[uid()] is timestamp
+        && data.usedBy.diff(prev.usedBy).affectedKeys().hasOnly([uid()])
+        && data.updatedAt == request.time
+        && data.updatedBy == uid()
+        && data.diff(prev).affectedKeys().hasOnly(['uses', 'usedBy', 'updatedAt', 'updatedBy'])
+        && prev.active == true
+        && (prev.expiresAt == null || prev.expiresAt > request.time);
+    }
+    function validGift(data) {
+      return data.schema == 1
+        && hasOnly(data, ['schema', 'uid', 'title', 'message', 'active', 'expiresAt', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && str(data.uid, 6, 128)
+        && str(data.title, 3, 60)
+        && str(data.message, 0, 200)
+        && isBool(data.active)
+        && tsOrNull(data.expiresAt)
+        && data.createdAt == request.time
+        && data.createdBy == uid();
+    }
+
+    /* ------------------------------------------------------------------ public policy */
+    match /config/update {
+      allow read: if true;
+      /* `allow create` and `allow update` are separate statements on purpose:
+       * a create has no existing document, so any reference to the stored
+       * resource raises an EVALUATION ERROR, which the client reports as an
+       * opaque "permission-denied" instead of a clean denial. */
+      allow create: if isAdmin()
+        && hasAll(request.resource.data, ['schema', 'available', 'current', 'latest', 'minSupported', 'mandatory', 'apkUrl', 'description', 'releaseNotes', 'publishedAt', 'updatedAt', 'updatedBy'])
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'available', 'current', 'latest', 'minSupported', 'mandatory', 'apkUrl', 'description', 'releaseNotes', 'publishedAt', 'updatedAt', 'updatedBy'])
+        && isBool(request.resource.data.available)
+        && validVersion(request.resource.data.current)
+        && validVersion(request.resource.data.latest)
+        && validMinVersion(request.resource.data.minSupported)
+        && request.resource.data.latest.code >= request.resource.data.minSupported.code
+        && isBool(request.resource.data.mandatory)
+        && urlOrEmpty(request.resource.data.apkUrl)
+        && str(request.resource.data.description, 0, 300)
+        && request.resource.data.releaseNotes is list
+        && request.resource.data.releaseNotes.size() <= 20
+        /* Firestore Rules lists do not provide .all(); per-item string checks
+           are enforced by the admin client and by Cloud Functions if used. */
+        && request.resource.data.publishedAt is timestamp
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid()
+        && (request.resource.data.available == false || (request.resource.data.description.size() >= 10 && request.resource.data.releaseNotes.size() >= 1 && urlOrEmpty(request.resource.data.apkUrl) && request.resource.data.apkUrl != ''));
+      allow update: if isAdmin()
+        && hasAll(request.resource.data, ['schema', 'available', 'current', 'latest', 'minSupported', 'mandatory', 'apkUrl', 'description', 'releaseNotes', 'publishedAt', 'updatedAt', 'updatedBy'])
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'available', 'current', 'latest', 'minSupported', 'mandatory', 'apkUrl', 'description', 'releaseNotes', 'publishedAt', 'updatedAt', 'updatedBy'])
+        && isBool(request.resource.data.available)
+        && validVersion(request.resource.data.current)
+        && validVersion(request.resource.data.latest)
+        && validMinVersion(request.resource.data.minSupported)
+        && request.resource.data.latest.code >= request.resource.data.minSupported.code
+        && isBool(request.resource.data.mandatory)
+        && urlOrEmpty(request.resource.data.apkUrl)
+        && str(request.resource.data.description, 0, 300)
+        && request.resource.data.releaseNotes is list
+        && request.resource.data.releaseNotes.size() <= 20
+        && request.resource.data.publishedAt is timestamp
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid()
+        && (request.resource.data.available == false || (request.resource.data.description.size() >= 10 && request.resource.data.releaseNotes.size() >= 1 && urlOrEmpty(request.resource.data.apkUrl) && request.resource.data.apkUrl != ''));
+    }
+    match /config/maintenance {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'enabled', 'message', 'link', 'linkLabel', 'updatedAt', 'updatedBy'])
+        && isBool(request.resource.data.enabled)
+        && str(request.resource.data.message, 0, 300)
+        && urlOrEmpty(request.resource.data.link)
+        && str(request.resource.data.linkLabel, 0, 40)
+        && (request.resource.data.linkLabel == '' || request.resource.data.link.size() > 0)
+        && (request.resource.data.enabled == false || request.resource.data.message.size() >= 5)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+      allow update: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'enabled', 'message', 'link', 'linkLabel', 'updatedAt', 'updatedBy'])
+        && isBool(request.resource.data.enabled)
+        && str(request.resource.data.message, 0, 300)
+        && urlOrEmpty(request.resource.data.link)
+        && str(request.resource.data.linkLabel, 0, 40)
+        && (request.resource.data.linkLabel == '' || request.resource.data.link.size() > 0)
+        && (request.resource.data.enabled == false || request.resource.data.message.size() >= 5)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+    }
+    /* Per-section control. The global maintenance switch lives in
+     * config/maintenance; this document freezes individual parts of the game
+     * while the rest keeps working. */
+    match /config/sections {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'sections', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['sections'])
+        && validSectionMap(request.resource.data.sections)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+      allow update: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'sections', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['sections'])
+        && validSectionMap(request.resource.data.sections)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+    }
+
+    /* The published question bank. Firestore is the source of truth for the
+     * admin's edits; the bundled .qs files stay the offline fallback. */
+    match /bankQuestions/{chunkId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'index', 'count', 'questions', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['index', 'count', 'questions'])
+        && intBetween(request.resource.data.index, 0, 1000)
+        && intBetween(request.resource.data.count, 0, 500)
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() == request.resource.data.count
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+      allow update: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'index', 'count', 'questions', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['index', 'count', 'questions'])
+        && intBetween(request.resource.data.index, 0, 1000)
+        && intBetween(request.resource.data.count, 0, 500)
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() == request.resource.data.count
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+      allow delete: if isAdmin();
+    }
+
+    /* Player id reservation. The document id IS the player id, so a
+     * transaction guarantees uniqueness. A player may only reserve an id for
+     * itself and can never change or release it. */
+    match /playerIds/{playerId} {
+      /* `resource == null` lets the reservation transaction read a free
+         candidate id (exists == false) without exposing anyone else's id. */
+      allow read: if isAdmin() || (signedIn() && (resource == null || resource.data.uid == uid()));
+      /* NOTE: the "create" operation itself is the reservation: Firestore
+         refuses to create a document that already exists, and the game does
+         the reservation inside a transaction. So no exists() check is needed
+         here (and the rules stay inside the document-access limit). */
+      allow create: if signedIn()
+        && validPlayerId(playerId)
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'uid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'createdAt'])
+        && request.resource.data.uid == uid()
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /bankMeta/current {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'bankVersion', 'total', 'sha256', 'categories', 'difficulties', 'files', 'chunks', 'source', 'generatedAt', 'updatedAt', 'updatedBy'])
+        && str(request.resource.data.bankVersion, 0, 20)
+        && intBetween(request.resource.data.total, 0, 100000)
+        && str(request.resource.data.sha256, 0, 128)
+        && request.resource.data.categories is list
+        && request.resource.data.difficulties is list
+        && request.resource.data.files is list
+        && (!('chunks' in request.resource.data) || request.resource.data.chunks is list)
+        && (!('chunks' in request.resource.data) || request.resource.data.chunks.size() <= 64)
+        && (!('source' in request.resource.data) || request.resource.data.source in ['firestore', 'bundled'])
+        && str(request.resource.data.generatedAt, 0, 40)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+      allow update: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'bankVersion', 'total', 'sha256', 'categories', 'difficulties', 'files', 'chunks', 'source', 'generatedAt', 'updatedAt', 'updatedBy'])
+        && str(request.resource.data.bankVersion, 0, 20)
+        && intBetween(request.resource.data.total, 0, 100000)
+        && str(request.resource.data.sha256, 0, 128)
+        && request.resource.data.categories is list
+        && request.resource.data.difficulties is list
+        && request.resource.data.files is list
+        && (!('chunks' in request.resource.data) || request.resource.data.chunks is list)
+        && (!('chunks' in request.resource.data) || request.resource.data.chunks.size() <= 64)
+        && (!('source' in request.resource.data) || request.resource.data.source in ['firestore', 'bundled'])
+        && str(request.resource.data.generatedAt, 0, 40)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == uid();
+    }
+
+    /* ------------------------------------------------------------------ remote notifications */
+    match /notifications/{notificationId} {
+      /* Public notifications are readable by everyone; targeted notifications
+         are readable only by their target. List queries must constrain both
+         audience and active so the rules can prove the filter. */
+      allow get, list: if isAdmin()
+        || (signedIn()
+            && resource.data.active == true
+            && (resource.data.audience == 'all'
+                || (resource.data.audience == 'uid' && resource.data.targetUid == uid())));
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['createdAt', 'createdBy'])
+        && validNotification(request.resource.data, true);
+      allow update: if isAdmin() && validNotification(request.resource.data, false);
+      allow delete: if isAdmin();
+    }
+
+    /* ------------------------------------------------------------------ players */
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && notBanned()
+        && request.resource.data.keys().hasAll(['schema', 'displayName', 'age', 'appVersion', 'platform', 'createdAt', 'lastSeenAt', 'stats', 'updatedAt'])
+        && validUserProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastSeenAt == request.time;
+      allow update: if isOwner(userId) && notBanned()
+        && validUserProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (!('playerId' in resource.data)
+            || ('playerId' in request.resource.data && request.resource.data.playerId == resource.data.playerId))
+        && statsMonotonic(request.resource.data.stats, resource.data.stats);
+      allow delete: if isAdmin();
+    }
+
+    match /results/{resultId} {
+      /* A get of a non-existent result is used by the game for idempotent
+         queued writes. It reveals no data. List queries still have to be
+         constrained to the player's own uid. */
+      allow get: if isAdmin() || resource == null || (signedIn() && resource.data.uid == uid());
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == uid());
+      allow create: if signedIn() && notBanned() && validResult(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /bans/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasAll(['schema', 'uid', 'active', 'reason', 'expiresAt', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && validBan(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasAll(['schema', 'uid', 'active', 'reason', 'expiresAt', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy'])
+        && validBan(request.resource.data, userId)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin();
+    }
+
+    /* ------------------------------------------------------------------ rewards */
+    match /gifts/{giftId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == uid());
+      allow create: if isAdmin() && validGift(request.resource.data);
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    /* ------------------------------------------------------------------ admin-only */
+    match /admins/{userId} {
+      allow read: if isAdmin() || isOwner(userId);
+      allow write: if false;
+    }
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'action', 'targetType', 'targetId', 'details', 'actorUid', 'actorEmail', 'ts'])
+        && str(request.resource.data.action, 1, 60)
+        && str(request.resource.data.targetType, 0, 40)
+        && str(request.resource.data.targetId, 0, 120)
+        && str(request.resource.data.details, 0, 500)
+        && request.resource.data.actorUid == uid()
+        && request.resource.data.actorEmail == request.auth.token.email
+        && request.resource.data.ts == request.time;
+      allow update, delete: if false;
+    }
+    match /_health/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+
+    /* ------------------------------------------------------------------ friends (v0.9)
+     * - friendDirectory/{playerId}: lookup of a player by exact id (get only, never list).
+     * - friendRequests/{fromUid_toUid}: pending request, accepted only by the receiver.
+     * - friendships/{uidA_uidB}: created by the accepting side after the request is accepted.
+     * - invites/{id}: a friend invites a friend to a LAN room; expires in minutes.
+     * All writes need an active (non-banned) account. Admin can read and delete for moderation. */
+    function validName(v) {
+      return v is string && v.size() >= 1 && v.size() <= 40;
+    }
+    function pairKey(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+    function acceptedRequestFrom(other) {
+      return exists(/databases/$(database)/documents/friendRequests/$(other + '_' + uid()))
+        && get(/databases/$(database)/documents/friendRequests/$(other + '_' + uid())).data.status == 'accepted';
+    }
+    match /friendDirectory/{playerId} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && notBanned()
+        && validPlayerId(playerId)
+        && get(/databases/$(database)/documents/playerIds/$(playerId)).data.uid == uid()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'uid', 'displayName', 'updatedAt'])
+        && hasAll(request.resource.data, ['uid', 'displayName', 'updatedAt'])
+        && request.resource.data.uid == uid()
+        && validName(request.resource.data.displayName)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+    match /friendRequests/{reqId} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.fromUid == uid() || resource.data.toUid == uid()));
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'fromUid', 'toUid', 'fromName', 'fromCode', 'toName', 'status', 'createdAt', 'updatedAt'])
+        && hasAll(request.resource.data, ['fromUid', 'toUid', 'fromName', 'fromCode', 'toName', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.fromUid == uid()
+        && request.resource.data.toUid is string
+        && request.resource.data.toUid != uid()
+        && reqId == uid() + '_' + request.resource.data.toUid
+        && validName(request.resource.data.fromName)
+        && str(request.resource.data.toName, 0, 40)
+        && validPlayerId(request.resource.data.fromCode)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn() && notBanned()
+        && resource.data.toUid == uid()
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin()
+        || (signedIn() && (resource.data.fromUid == uid() || resource.data.toUid == uid()));
+    }
+    match /friendships/{pairId} {
+      allow read: if isAdmin() || (signedIn() && uid() in resource.data.members);
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'members', 'names', 'codes', 'since'])
+        && hasAll(request.resource.data, ['members', 'names', 'codes', 'since'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && pairId == pairKey(request.resource.data.members[0], request.resource.data.members[1])
+        && uid() in request.resource.data.members
+        && request.resource.data.names is map
+        && request.resource.data.names.keys().hasOnly(request.resource.data.members)
+        && request.resource.data.codes is map
+        && request.resource.data.codes.keys().hasOnly(request.resource.data.members)
+        && request.resource.data.since == request.time
+        && acceptedRequestFrom(request.resource.data.members[0] == uid() ? request.resource.data.members[1] : request.resource.data.members[0]);
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && uid() in resource.data.members);
+    }
+    match /invites/{inviteId} {
+      allow read: if isAdmin()
+        || (signedIn() && (resource.data.toUid == uid() || resource.data.fromUid == uid()));
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.schema == 1
+        && hasOnly(request.resource.data, ['schema', 'fromUid', 'toUid', 'fromName', 'code', 'address', 'createdAt', 'expiresAt'])
+        && hasAll(request.resource.data, ['fromUid', 'toUid', 'fromName', 'code', 'address', 'createdAt', 'expiresAt'])
+        && request.resource.data.fromUid == uid()
+        && request.resource.data.toUid is string
+        && validName(request.resource.data.fromName)
+        && request.resource.data.code is string && request.resource.data.code.matches('^[0-9]{6}$')
+        && str(request.resource.data.address, 0, 60)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(15, 'm')
+        && exists(/databases/$(database)/documents/friendships/$(pairKey(uid(), request.resource.data.toUid)));
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (signedIn() && (resource.data.toUid == uid() || resource.data.fromUid == uid()));
+    }
+
+    /* Everything else is denied. */
+  }
+}

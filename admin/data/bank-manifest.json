@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "bankVersion": "0.8.5",
+  "generatedAt": "2026-11-12T07:05:23.631Z",
+  "source": "app/src/main/assets/www/data/questions (synced copy in admin/data/questions)",
+  "total": 2000,
+  "skipped": 0,
+  "malformed": 0,
+  "sha256": "40e735e9089d7cffad8d5d570a296052d8570397f333929bb1cdd498c98942cf",
+  "files": [
+    {
+      "file": "entertainment.qs",
+      "bytes": 72024,
+      "sha256": "7dbfdb7492b8e6e8f6de59a77a2b49458d7ad4b7b902ebeb06229dab8fd2fdd7",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — فنون وترفيه",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "general.qs",
+      "bytes": 66125,
+      "sha256": "7b6a5a3939b424b3e3e30188e4850b731c03b9e85f8046e665d927e2d2450b94",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — معلومات عامة",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "geography.qs",
+      "bytes": 60765,
+      "sha256": "ed4c99f3c2b58c22ee43d00040a8b261704963f0c86ad959376bd90d6f37b6e2",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — جغرافيا",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "grammar.qs",
+      "bytes": 63423,
+      "sha256": "ac95c3719f6bbdac7c67c76cd8011ac4295eefa11ccf302471122a18c1251fa6",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — نحو",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "history.qs",
+      "bytes": 65066,
+      "sha256": "1a2305d349dedc51b605b292292ca5c2de7f40f94221e003cb78356964f11546",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — تاريخ",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "literature.qs",
+      "bytes": 70664,
+      "sha256": "b57df6d5be77ccee3a553f1384a415d74869c2732b98b8fd150d50b5de3c2f1d",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — أدب ولغة",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "math.qs",
+      "bytes": 48076,
+      "sha256": "53f2ab9b0c6acbf5b0f65a2757c2cf6fed1dbfeee07d6d214d5a0b7c5fe0d108",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — رياضيات",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "programming.qs",
+      "bytes": 61806,
+      "sha256": "de312b7445c458b911da247aa4a05cf9277b8dd419a98bed9ed15938c0ba5004",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — برمجة",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "science.qs",
+      "bytes": 63660,
+      "sha256": "e0549c446e175558a4dc53b1d4513e16d8f25d682d98136bc59417aaa188fa61",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — علوم",
+      "generated": "2026-11-07"
+    },
+    {
+      "file": "sports.qs",
+      "bytes": 65789,
+      "sha256": "732b393ccf315430831ed165072123f3abf9cb2304ae0cac3a907165240559e5",
+      "count": 200,
+      "version": "1",
+      "bankName": "بنك أسئلة أسطورة المليون — رياضة",
+      "generated": "2026-11-07"
+    }
+  ],
+  "categories": [
+    {
+      "name": "أدب ولغة",
+      "count": 200
+    },
+    {
+      "name": "برمجة",
+      "count": 200
+    },
+    {
+      "name": "تاريخ",
+      "count": 200
+    },
+    {
+      "name": "جغرافيا",
+      "count": 200
+    },
+    {
+      "name": "رياضة",
+      "count": 200
+    },
+    {
+      "name": "رياضيات",
+      "count": 200
+    },
+    {
+      "name": "علوم",
+      "count": 200
+    },
+    {
+      "name": "فنون وترفيه",
+      "count": 200
+    },
+    {
+      "name": "معلومات عامة",
+      "count": 200
+    },
+    {
+      "name": "نحو",
+      "count": 200
+    }
+  ],
+  "difficulties": [
+    {
+      "name": "سهل",
+      "count": 800
+    },
+    {
+      "name": "متوسط",
+      "count": 600
+    },
+    {
+      "name": "صعب",
+      "count": 400
+    },
+    {
+      "name": "نخبة",
+      "count": 200
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Local build outputs and caches
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Firebase local deploy caches (keep .firebaserc and firebase.json)
+**/.firebase/
+
+# Generated deploy output (run deploy.sh to regenerate from source)
+deploy/game/
+deploy/admin/

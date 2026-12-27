@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "default": "my-millionaire-legend"
+  },
+  "targets": {
+    "my-millionaire-legend": {
+      "hosting": {
+        "admin": [
+          "my-millionaire-admin"
+        ],
+        "game": [
+          "my-millionaire-legend"
+        ]
+      }
+    }
+  }
+}

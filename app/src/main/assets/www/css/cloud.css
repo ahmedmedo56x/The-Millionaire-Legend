@@ -1,0 +1,275 @@
+/* The Millionaire Legend — cloud/rewards UI.
+ * Local styles only; no remote fonts, images or scripts.
+ */
+
+.cloud-redeem-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.cloud-redeem-row .inp {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 13px;
+  color: var(--text);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-align: left;
+}
+
+.cloud-redeem-row .btn {
+  flex: 0 0 auto;
+  min-width: 92px;
+  padding: 0 16px;
+}
+
+.cloud-redeem-row .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#cloudAccountStatus {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Mandatory update gate. It is only shown after a fresh online policy read,
+ * never from an old offline cache, so a player cannot be locked out while
+ * unable to download the update. */
+.cloud-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgba(3, 8, 20, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+.cloud-gate[hidden] {
+  display: none;
+}
+
+.cloud-gate-card {
+  width: min(440px, 100%);
+  margin: auto;
+  padding: 26px 22px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #102047, #081129);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.cloud-gate-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(231, 184, 69, 0.45);
+  background: rgba(231, 184, 69, 0.12);
+  color: var(--gold-hi);
+}
+
+.cloud-gate-icon svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cloud-gate-card h2 {
+  margin: 0 0 8px;
+  font: 800 24px var(--display);
+  color: var(--gold-hi);
+}
+
+.cloud-gate-card p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.cloud-gate-versions {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(8, 17, 41, 0.66);
+  font-size: 12.5px !important;
+  color: var(--muted);
+  direction: ltr;
+}
+
+.cloud-gate-card .btn {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 48px;
+}
+
+.cloud-gate-card .btn[hidden] {
+  display: none;
+}
+
+/* Full maintenance lock. It sits above every screen and has no way out:
+   there is deliberately no "continue offline" button. */
+.maintenance-gate {
+  z-index: 10000;
+  background: rgba(3, 8, 20, 0.97);
+}
+
+body.maintenance-on .app,
+body.banned-on .app {
+  filter: grayscale(0.85);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Full ban lock. It sits above the maintenance screen: a banned account
+ * cannot play, cannot continue offline and the only button is "exit". */
+.ban-gate {
+  z-index: 10002;
+  background: rgba(6, 3, 10, 0.98);
+}
+
+.ban-gate .cloud-gate-card {
+  border-color: rgba(220, 90, 90, 0.4);
+  background: linear-gradient(180deg, #2a1020, #140713);
+}
+
+.ban-gate .cloud-gate-icon {
+  border-color: rgba(226, 108, 108, 0.5);
+  background: rgba(226, 108, 108, 0.14);
+  color: #ffb4b4;
+}
+
+.ban-gate .btn {
+  margin-top: 18px;
+  min-width: 160px;
+}
+
+.ban-until {
+  margin: 10px 0 0;
+  color: var(--muted, #9fb0d0);
+  font-size: 13px;
+}
+
+/* A section the admin stopped: greyed out and not usable. */
+.section-frozen {
+  opacity: 0.45;
+  filter: grayscale(1);
+  pointer-events: none;
+  user-select: none;
+}
+
+.section-frozen * {
+  pointer-events: none;
+}
+
+/* The admin message window. */
+.admin-msg {
+  display: grid;
+  gap: 10px;
+  text-align: start;
+}
+
+.admin-msg-when {
+  color: var(--muted, #9fb0d0);
+  font-size: 12px;
+}
+
+.admin-msg-body {
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+/* Lightweight startup screen while the maintenance state is verified. */
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg, #050b18);
+}
+
+.boot-screen[hidden] {
+  display: none;
+}
+
+.boot-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.boot-card p {
+  margin: 0;
+  color: var(--muted, #9aa7c2);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.boot-spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid rgba(231, 184, 69, 0.2);
+  border-top-color: var(--gold-hi, #e7b845);
+  animation: boot-spin 0.9s linear infinite;
+}
+
+@keyframes boot-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Locally recorded rewards (codes + delivered gifts). These are cosmetic
+ * records only; they never change score, timers or lifelines. */
+.cloud-rewards {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.cloud-reward {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(8, 17, 41, 0.6);
+}
+
+.cloud-reward b {
+  display: block;
+  color: var(--gold-hi);
+  font-size: 13.5px;
+}
+
+.cloud-reward small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.cloud-rewards .hint {
+  margin: 0;
+}
