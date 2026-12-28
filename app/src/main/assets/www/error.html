@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F2EC">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; object-src 'none'; base-uri 'none'">
+<title>تعذّر تحميل اللعبة — أسطورة المليون</title>
+<style>
+  @font-face {
+    font-family: "Cairo";
+    src: url("fonts/cairo-arabic.woff2") format("woff2");
+    font-weight: 200 1000;
+    font-display: swap;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    background: radial-gradient(circle at 50% 12%, #E9E3FA 0%, #F4F2EC 72%);
+    color: #07080B;
+    font-family: "Cairo", "Noto Naskh Arabic", system-ui, sans-serif;
+    text-align: center;
+  }
+  .card {
+    width: min(440px, 100%);
+    padding: 30px 24px 26px;
+    border: 2px solid rgba(7, 8, 11, .9);
+    border-radius: 28px;
+    background: #fff;
+    box-shadow: 0 20px 46px rgba(7, 8, 11, .12);
+  }
+  .emblem {
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 14px;
+    border-radius: 26%;
+    display: grid;
+    place-items: center;
+    background: #E9F7B8;
+    border: 2px solid #07080B;
+  }
+  .emblem img { width: 58px; height: 58px; object-fit: contain; }
+  h1 { margin: 0 0 8px; font-size: 21px; font-weight: 900; color: #07080B; }
+  p { margin: 0 0 18px; font-size: 14px; line-height: 1.9; color: #5B6070; }
+  .code { font-family: ui-monospace, monospace; font-size: 12px; color: #5B6070; direction: ltr; }
+  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  a.btn {
+    display: block;
+    padding: 12px 16px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 900;
+    text-decoration: none;
+    color: #C8F560;
+    background: #07080B;
+    border: 2px solid #07080B;
+  }
+  a.ghost { color: #07080B; background: #F4F2EC; border: 2px solid #DDD8CB; }
+  .brand { margin-top: 18px; font-size: 11px; letter-spacing: 2px; color: #5B6070; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="emblem"><img src="icons/logo.png" alt=""></div>
+    <h1>تعذّر تحميل اللعبة</h1>
+    <p>لم يتمكن التطبيق من فتح شاشة البداية. المحتوى محلي بالكامل، لذا حاول إعادة التحميل. إذا استمرت المشكلة فأعد تثبيت التطبيق.</p>
+    <div class="actions">
+      <a class="btn" href="index.html">إعادة المحاولة</a>
+      <a class="btn ghost" href="index.html#home">العودة للرئيسية</a>
+    </div>
+    <div class="brand">THE MILLIONAIRE LEGEND · 1.0.0</div>
+  </main>
+</body>
+</html>

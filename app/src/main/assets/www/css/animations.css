@@ -1,0 +1,23 @@
+/* ==========================================================================
+   أسطورة المليون — The Millionaire Legend
+   Keyframes and motion utilities (honours prefers-reduced-motion).
+   ========================================================================== */
+@keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+@keyframes questionShine{to{transform:translateX(120%)}}
+
+@keyframes correctPulse{0%{transform:scale(1)}35%{transform:scale(1.035);box-shadow:0 0 35px #1A8F5F99}100%{transform:scale(1)}}
+
+@keyframes wrongShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+@keyframes flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+
+@keyframes resultPop{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:none}}
+
+@keyframes retroQuestionIn{0%{opacity:.2;transform:scale(.97);box-shadow:0 0 25px var(--lime)}100%{opacity:1;transform:scale(1);box-shadow:none}}
+
+@keyframes retroCorrect{0%{filter:brightness(1)}35%{filter:brightness(2.5);transform:scale(1.025)}100%{filter:brightness(1);transform:scale(1)}}
+
+@keyframes questionColorIn{0%{opacity:.35;transform:translateY(10px) scale(.97);box-shadow:0 0 28px #C8F56088}100%{opacity:1;transform:none}}
+
+@keyframes roomPulse{70%{box-shadow:0 0 0 9px #c8f56000}100%{box-shadow:0 0 0 0 #c8f56000}}

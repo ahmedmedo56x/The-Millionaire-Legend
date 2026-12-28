@@ -1,0 +1,48 @@
+#jSheet{position:fixed;inset:0;z-index:40;background:var(--cream);overflow-y:auto}
+#jSheet[hidden]{display:none}
+#jSheet .scr{box-sizing:border-box;min-height:100%;height:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 14px 20px}
+#auctionPlay .game-split{display:flex;flex-direction:column;align-items:stretch}
+#auctionPlay .game-split>.game-main{width:100%;max-width:none;flex:1 0 auto;min-height:auto}
+#auctionPlay .scr{overflow-y:auto!important}
+#auctionPlay .steps i.bad{background:#FF5A5A}
+#auctionPlay .meters>div.n{display:none!important}
+#auctionPlay .qbox{flex:1 0 auto;min-height:104px}
+#auctionPlay .ans{flex:0 0 auto}
+.a-stage{display:none}
+#auctionPlay.bidding .a-stage{display:flex;flex-direction:column;gap:12px;flex:1}
+#auctionPlay.bidding :is(.lifes,.qbox,.ans){display:none!important}
+.a-card{position:relative;display:grid;grid-template-columns:auto 1fr;column-gap:16px;align-items:center;padding:40px 18px 16px;border-radius:28px;border:2px solid #07080B;background:var(--lime);color:#10130A;box-shadow:0 6px 0 #07080B}
+.a-card .a-gavel{grid-row:1/4;width:92px;height:77px}
+.a-card h3{margin:0;font-size:30px;color:#10130A}.a-card small{font-size:13px}
+.a-card p{justify-self:start;margin:0;padding:3px 14px;border-radius:99px;background:#10130A;color:#fff;font-size:14px;font-weight:800}
+.a-lot{position:absolute;top:14px;left:22px;font-size:13px;font-weight:800}
+.a-hammer{transform-origin:66px 80px;animation:a-strike 2.4s 2}
+@keyframes a-strike{0%,100%{rotate:0deg}30%{rotate:34deg}42%{rotate:-7deg}55%{rotate:0deg}}
+.a-ask{margin:0;text-align:center;font-weight:900;font-size:18px;color:var(--ink)}
+.a-bets{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:12px}
+.a-bet{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:26px;border:1.5px solid #8884;background:var(--card);color:var(--ink);font-family:inherit;text-align:center}
+.a-bet b{display:grid;place-items:center;min-width:78px;height:48px;border-radius:16px;background:#10130A;color:var(--lime);font-size:20px}
+.a-bet span{display:grid;gap:2px}.a-bet strong{font-size:19px}.a-bet small{font-size:13px;opacity:.7}.a-bet i{display:none}
+.a-bet.all{border:2px solid #E5484D}.a-bet.all b{background:#E5484D;color:#fff}
+.a-bet:active,.a-bet.raised{translate:0 -3px;border:2px solid var(--lime)}
+.a-stamp{position:fixed;inset:0;z-index:30;display:grid;place-items:center;pointer-events:none;visibility:hidden}
+.a-stamp.show{visibility:visible}
+.a-stamp b{padding:12px 30px;border-radius:18px;border:5px double currentColor;font-size:46px;background:var(--card);rotate:-9deg;animation:a-slam .35s cubic-bezier(.2,1.6,.4,1)}
+.a-stamp.sold{color:var(--ink)}.a-stamp.win{color:#1A8F5F}.a-stamp.lose{color:#D33A3A}
+@keyframes a-slam{from{scale:2.6;opacity:0}}
+#auctionResult .scr{display:flex;flex-direction:column;gap:12px;overflow-y:auto;color:var(--ink)}
+.ar-card{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #8884;border-radius:30px;background:var(--card);padding:20px 12px;text-align:center}
+.ar-icon{font-size:60px;line-height:1.2}.ar-card h2{margin:0;font-size:28px}
+.ar-total{font-size:56px;line-height:1.2;font-weight:900}
+.ar-diff{padding:4px 16px;border-radius:99px;background:var(--lime);color:#10130A;font-weight:900}.ar-diff.down{background:#FF6B6B}
+.ar-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:10px}
+.ar-stats div{border-radius:18px;padding:10px 4px;background:var(--cream)}.ar-stats b{display:block;font-size:20px}.ar-stats small{font-size:12px;opacity:.8}
+.ar-lots{display:flex;gap:5px;margin-top:8px}.ar-lots i{width:20px;height:8px;border-radius:8px;background:#8884}.ar-lots i.good{background:#3DBB7A}.ar-lots i.bad{background:#FF5A6E}
+.ar-btn{flex:none;min-height:56px;border-radius:99px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-family:inherit;font-weight:900;font-size:19px}
+.ar-btn.main{background:var(--lime);border-color:var(--lime);color:#10130A}
+@media (prefers-reduced-motion:reduce){.a-hammer,.a-stamp b{animation:none}}
+@media (max-height:820px){
+  .a-bet{padding:6px;gap:3px}.a-bet b{height:40px}
+  #auctionPlay .ans{gap:8px!important}
+  #auctionPlay .ans .a{min-height:52px!important;height:auto!important;flex:0 0 auto!important;padding-block:6px!important}
+}
